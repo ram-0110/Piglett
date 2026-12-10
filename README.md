@@ -1,10 +1,28 @@
 # Piglett
 
-Piglett is an early scaffold for a distributed Blender rendering farm. Electron/Vue provides the GUI; Go Core will own native binaries and connections.
+**Piglett** is a cross-platform distributed Blender render farm desktop application built with **Electron**, **Vue 3**, and a native **Go Core** engine.
 
-## Setup
+Turn idle macOS, Windows, and Linux machines on your local network into a coordinated Cycles CPU/GPU render pool without complex server setup.
 
-Requires Node.js, npm, and Go 1.26 or newer.
+## Key Features
+
+- **Zero-Config LAN Discovery & Secure Pairing:** Automatically discovers active render pools on local Wi-Fi via UDP broadcast, or connects directly via fingerprinted HTTPS links with **pinned TLS** and pairing codes.
+- **Native Hardware & Blender Probing:** Detects local Blender installations (including macOS `.app` bundle resolution), saves multiple Blender versions in `userData`, and probes available **Cycles CPU and GPU** render devices.
+- **Durable Distributed Frame Scheduling:** Packages `.blend` project folders into transferable ZIP archives, validates Blender version compatibility across workers, distributes frames reliably, and collects finished renders into the host's output folder.
+- **Hybrid Electron + Go Architecture:** Electron manages the desktop UI and Go Core binary lifecycle; all networking, TLS, archive packaging, and Blender process orchestration run natively in Go behind a token-protected localhost control API.
+
+## Architecture
+
+```text
+Piglett/
+  app/                 Electron + Vue 3 desktop UI, preload boundary, and Core supervisor
+  Core/                Native Go engine (UDP discovery, pinned TLS, Blender probing, frame scheduler)
+  tooling/             Root build and verification scripts
+```
+
+## Setup & Development
+
+Requires **Node.js**, **npm**, and **Go 1.26+**.
 
 ```bash
 cd app && npm install
@@ -13,8 +31,12 @@ npm run check
 npm run dev
 ```
 
-`npm run dev` compiles Core and starts Electron. `npm run build` builds the native binary and Electron code. `npm run build:mac`, `build:win`, and `build:linux` create platform packages. Builds target the current operating system and architecture.
+- `npm run dev` compiles the native Go Core binary and launches Electron.
+- `npm run build` compiles Core and bundles the Electron application.
+- `npm run build:mac`, `npm run build:win`, and `npm run build:linux` create platform installers for the current OS and architecture.
 
-On first launch, open Settings, add a Blender application, and choose a detected Cycles CPU or GPU device. Settings saves multiple Blender versions under UserData while one version and render device remain active. To host, select a project folder and its main `.blend` from the detected files, then choose an output folder and scheduler, then share the local link and pairing code. Other devices complete their own Blender setup, discover the pool on the same Wi-Fi or enter its link, and enter the pairing code. If a pool needs a different Blender version, Connect offers any matching saved version or lets the worker add the required installation and choose its render device before pairing.
+## How It Works
 
-See [AGENTS.md](AGENTS.md) and `skills/` for the component map and development conventions.
+1. **Configure Blender:** Open **Settings**, add one or more local Blender installations, and select an active Cycles CPU or GPU render device.
+2. **Host a Pool:** Choose a project folder, select the main `.blend` file, pick an output folder and scheduler, and share the local link and pairing code.
+3. **Connect Workers:** Other machines on the same Wi-Fi discover the pool automatically (or paste its fingerprinted link), verify a matching Blender version, enter the pairing code, and start rendering frames.
